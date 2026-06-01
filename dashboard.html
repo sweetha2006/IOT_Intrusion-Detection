@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body class="dashboard-page">
+
+<main class="dashboard-shell">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="message {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <header class="dashboard-header">
+        <div>
+            <p class="eyebrow">IoT Security Monitor</p>
+            <h1>Welcome, {{ user_name }}</h1>
+            <p class="role-label">Role: {{ user_role|title }}</p>
+        </div>
+        <div class="header-actions">
+            {% if user_role == "admin" %}
+                <a class="admin-link" href="/admin">Admin Dashboard</a>
+            {% endif %}
+            <a class="logout-link" href="/logout">Logout</a>
+        </div>
+    </header>
+
+    <section class="stats-grid">
+        <article>
+            <span>{{ devices|length }}</span>
+            <p>Your devices</p>
+        </article>
+        <article>
+            <span>{{ alerts|length }}</span>
+            <p>Your alerts</p>
+        </article>
+        <article>
+            <span>SQL</span>
+            <p>Login storage</p>
+        </article>
+    </section>
+
+    <section class="panel">
+        <h2>Recent Alerts</h2>
+        <div id="alerts-list">
+            {% if alerts %}
+                <ul>
+                    {% for alert in alerts %}
+                        <li>{{ alert.message }}</li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>No alerts yet.</p>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="device-layout">
+        <section class="panel">
+            <h2>Live Devices</h2>
+            <div id="live-devices" class="trusted-device-list">
+                {% if devices %}
+                    {% for device_id, device in devices.items() %}
+                        <article class="trusted-device-item">
+                            <strong>{{ device_id }}</strong>
+                            <span>Status: {{ device.status }}</span>
+                            <small>{{ device.data }}</small>
+                        </article>
+                    {% endfor %}
+                {% else %}
+                    <p>No device data received yet.</p>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Add Trusted Device</h2>
+            <form class="device-form" method="post" action="/trusted-devices/add">
+                <input type="text" name="device_id" placeholder="Device ID (example: device_3)" required>
+                <input type="text" name="device_name" placeholder="Device name" required>
+                <input type="text" name="device_type" placeholder="Device type (example: pressure)" required>
+                <button type="submit">Add Device</button>
+            </form>
+        </section>
+
+        <section class="panel">
+            <h2>Trusted Devices</h2>
+            {% if trusted_devices %}
+                <div class="trusted-device-list">
+                    {% for device in trusted_devices %}
+                        <article class="trusted-device-item">
+                            <strong>{{ device.device_id }}</strong>
+                            <span>{{ device.device_name }}</span>
+                            <small>{{ device.device_type }}</small>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p>No trusted devices added yet.</p>
+            {% endif %}
+        </section>
+    </section>
+</main>
+
+<script>
+    const alertsList = document.getElementById("alerts-list");
+    const liveDevices = document.getElementById("live-devices");
+
+    function renderAlerts(alerts) {
+        if (!alerts.length) {
+            alertsList.innerHTML = "<p>No alerts yet.</p>";
+            return;
+        }
+
+        const items = alerts.map((alert) => `<li>${alert.message}</li>`).join("");
+        alertsList.innerHTML = `<ul>${items}</ul>`;
+    }
+
+    function renderDevices(devices) {
+        const deviceEntries = Object.entries(devices);
+
+        if (!deviceEntries.length) {
+            liveDevices.innerHTML = "<p>No device data received yet.</p>";
+            return;
+        }
+
+        const items = deviceEntries.map(([deviceId, info]) => {
+            const payload = Object.entries(info.data || {})
+                .map(([key, value]) => `${key}: ${value}`)
+                .join(", ");
+
+            return `
+                <article class="trusted-device-item ${info.status === "Suspicious" ? "danger" : ""}">
+                    <strong>${deviceId}</strong>
+                    <span>Status: ${info.status}</span>
+                    <small>${payload}</small>
+                </article>
+            `;
+        }).join("");
+
+        liveDevices.innerHTML = items;
+    }
+
+    async function refreshDashboard() {
+        try {
+            const [devicesResponse, alertsResponse] = await Promise.all([
+                fetch("/devices"),
+                fetch("/alerts"),
+            ]);
+
+            const devices = await devicesResponse.json();
+            const alerts = await alertsResponse.json();
+
+            renderDevices(devices);
+            renderAlerts(alerts);
+        } catch (error) {
+            console.error("Dashboard refresh failed", error);
+        }
+    }
+
+    refreshDashboard();
+    setInterval(refreshDashboard, 2000);
+</script>
+
+</body>
+</html>

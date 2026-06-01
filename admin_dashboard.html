@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body class="dashboard-page">
+
+<main class="dashboard-shell">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="message {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <header class="dashboard-header">
+        <div>
+            <p class="eyebrow">IoT Security Monitor</p>
+            <h1>Admin Dashboard</h1>
+            <p class="role-label">Signed in as {{ user_name }}</p>
+        </div>
+        <div class="header-actions">
+            <a class="admin-link" href="/dashboard">User Dashboard</a>
+            <a class="logout-link" href="/logout">Logout</a>
+        </div>
+    </header>
+
+    <section class="stats-grid">
+        <article>
+            <span>{{ users|length }}</span>
+            <p>Registered users</p>
+        </article>
+        <article>
+            <span>{{ trusted_devices|length }}</span>
+            <p>All user devices</p>
+        </article>
+        <article>
+            <span>{{ suspicious_devices|length }}</span>
+            <p>Suspicious devices</p>
+        </article>
+    </section>
+
+    <section class="device-layout admin-layout">
+        <section class="panel">
+            <h2>Users</h2>
+            <div class="trusted-device-list">
+                {% for user in users %}
+                    <article class="trusted-device-item">
+                        <strong>{{ user.name }}</strong>
+                        <span>{{ user.email }}</span>
+                        <small>Role: {{ user.role }}</small>
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Active Devices</h2>
+            <div class="trusted-device-list">
+                {% if devices %}
+                    {% for device_id, device in devices.items() %}
+                        <article class="trusted-device-item {% if device.status == 'Suspicious' %}danger{% endif %}">
+                            <strong>{{ device_id }}</strong>
+                            <span>Status: {{ device.status }}</span>
+                            <small>Owner: {{ device.owner_name }} | {{ device.data }}</small>
+                        </article>
+                    {% endfor %}
+                {% else %}
+                    <p>No live devices yet.</p>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Security Alerts</h2>
+            <div class="trusted-device-list">
+                {% if alerts %}
+                    {% for alert in alerts %}
+                        <article class="trusted-device-item danger">
+                            <strong>Alert</strong>
+                            <span>{{ alert.message }}</span>
+                            <small>Device: {{ alert.device_id }}</small>
+                        </article>
+                    {% endfor %}
+                {% else %}
+                    <p>No alerts yet.</p>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>User Devices</h2>
+            <div class="trusted-device-list">
+                {% if trusted_devices %}
+                    {% for device in trusted_devices %}
+                        <article class="trusted-device-item">
+                            <strong>{{ device.device_id }}</strong>
+                            <span>{{ device.device_name }} ({{ device.device_type }})</span>
+                            <small>{{ device.owner_name }} | {{ device.owner_email }}</small>
+                        </article>
+                    {% endfor %}
+                {% else %}
+                    <p>No devices registered yet.</p>
+                {% endif %}
+            </div>
+        </section>
+    </section>
+</main>
+
+</body>
+</html>
